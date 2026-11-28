@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 
 const workerPath = new URL("../worker.js", import.meta.url);
 const source = await readFile(workerPath, "utf8");
+const frontendSource = await readFile(new URL("../script.js", import.meta.url), "utf8");
 const moduleDir = await mkdtemp(join(tmpdir(), "between-pages-test-"));
 const modulePath = join(moduleDir, "worker.mjs");
 await writeFile(modulePath, source, "utf8");
@@ -75,6 +76,10 @@ async function post(body, env = {}) {
 const tests = [];
 function test(name, fn) { tests.push({ name, fn }); }
 
+test("frontend targets the staging Worker", () => {
+  assert.match(frontendSource, /const API_URL = "https:\/\/between-pages-api-staging\.kiran-kalyan-sai\.workers\.dev";/);
+});
+
 test("rejects invalid formats and non-object JSON before provider calls", async () => {
   const calls = [];
   globalThis.fetch = async url => { calls.push(String(url)); return json({}); };
@@ -91,6 +96,32 @@ test("rejects invalid formats and non-object JSON before provider calls", async 
   response = await post({ format: "books", situation: "x".repeat(5001) }, {});
   assert.equal(response.status, 400);
   assert.equal(calls.length, 0);
+});
+
+test("allows only the staging page origin through OPTIONS preflight", async () => {
+  const origin = "https://between-the-pages.pages.dev";
+  const makePreflight = requestOrigin => new Request("https://test.example/api/recommend", {
+    method: "OPTIONS",
+    headers: requestOrigin ? {
+      Origin: requestOrigin,
+      "Access-Control-Request-Method": "POST",
+      "Access-Control-Request-Headers": "content-type"
+    } : {}
+  });
+
+  let response = await worker.fetch(makePreflight(origin), {});
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), origin);
+  assert.ok(response.headers.get("Access-Control-Allow-Methods").includes("POST"));
+  assert.ok(response.headers.get("Access-Control-Allow-Headers").toLowerCase().includes("content-type"));
+
+  response = await worker.fetch(makePreflight("https://unlisted.example"), {});
+  assert.equal(response.status, 403);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), null);
+
+  response = await worker.fetch(makePreflight(""), {});
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), null);
 });
 
 test("identifies Cast Away from plot clues, honors spoken-language and country filters, and tolerates cache write failure", async () => {

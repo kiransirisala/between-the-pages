@@ -124,7 +124,9 @@ function jsonResponse(data, status = 200, origin = "") {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Access-Control-Allow-Origin": origin || "*",
+      ...(origin && ALLOWED_ORIGINS.includes(origin)
+        ? { "Access-Control-Allow-Origin": origin }
+        : {}),
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type",
       "Vary": "Origin"
@@ -2378,7 +2380,9 @@ export default {
       return new Response(null, {
         status: 204,
         headers: {
-          "Access-Control-Allow-Origin": origin || "*",
+          ...(origin && ALLOWED_ORIGINS.includes(origin)
+            ? { "Access-Control-Allow-Origin": origin }
+            : {}),
           "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
           "Access-Control-Allow-Headers": "Content-Type",
           "Vary": "Origin"
