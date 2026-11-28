@@ -76,8 +76,8 @@ async function post(body, env = {}) {
 const tests = [];
 function test(name, fn) { tests.push({ name, fn }); }
 
-test("frontend targets the staging Worker", () => {
-  assert.match(frontendSource, /const API_URL = "https:\/\/between-pages-api-staging\.kiran-kalyan-sai\.workers\.dev";/);
+test("frontend targets the production Worker", () => {
+  assert.match(frontendSource, /const API_URL = "https:\/\/between-pages-api\.kiran-kalyan-sai\.workers\.dev";/);
 });
 
 test("rejects invalid formats and non-object JSON before provider calls", async () => {
@@ -98,7 +98,7 @@ test("rejects invalid formats and non-object JSON before provider calls", async 
   assert.equal(calls.length, 0);
 });
 
-test("allows only the staging page origin through OPTIONS preflight", async () => {
+test("allows only the production page origin through OPTIONS preflight", async () => {
   const origin = "https://between-the-pages.pages.dev";
   const makePreflight = requestOrigin => new Request("https://test.example/api/recommend", {
     method: "OPTIONS",

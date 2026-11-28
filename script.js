@@ -1,7 +1,7 @@
 // BETWEEN THE PAGES — frontend
 // Choose one: Books OR Movies.
 
-const API_URL = "https://between-pages-api-staging.kiran-kalyan-sai.workers.dev";
+const API_URL = "https://between-pages-api.kiran-kalyan-sai.workers.dev";
 
 const button = document.getElementById("recommendBtn");
 const situationInput = document.getElementById("situation");
